@@ -28,7 +28,17 @@ En Google Cloud → Credenciales → tu clave → **Restricciones de aplicación
 Y en **Restricciones de API** dejar sólo las 3 APIs de arriba. Así nadie más puede usar tu clave.
 Conviene también poner un **presupuesto con alerta** en Facturación.
 
-## Datos
+## Datos (Supabase)
 
-Se guardan en el navegador de cada dispositivo. Para pasarlos de la compu al celular:
-**Guardar copia de mis datos** → mandarse el archivo → **Cargar copia** en el otro.
+Los datos se guardan en Supabase, una fila por usuario, protegida con RLS.
+
+Configuración, una sola vez:
+
+1. Supabase → **SQL Editor** → pegar `supabase.sql` → **Run**.
+2. Supabase → **Authentication → URL Configuration**:
+   - Site URL: `https://samuelnar.github.io/lavadero-app/`
+   - Redirect URLs: `https://samuelnar.github.io/lavadero-app/**`
+3. En la app: **Entrar para guardar en la nube → Crear cuenta**, confirmar el mail y entrar.
+
+Sin cuenta, la app sigue andando y guarda en el navegador. La clave de Google se guarda
+con tu cuenta, así que en el celular alcanza con entrar.

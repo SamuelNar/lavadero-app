@@ -76,7 +76,7 @@ summary{cursor:pointer;color:var(--water);font-weight:600;font-size:13px}
 </head>
 <body>
 <header class="band top"><div class="in">
-  <div><h1>Lavadero en ruta</h1><p>Cargá las direcciones del día: Google Maps calcula los km reales, arma el mejor orden y la app te dice cuánto cobrar en cada parada.</p></div>
+  <div><h1>Lavadero en ruta</h1><p>Cargá las direcciones del día: Google Maps calcula los km reales, arma el mejor orden y la app te dice cuánto cobrar en cada parada.</p><p id="cloudBar" style="font-size:14px"><span id="cloudTxt">Datos sólo en este dispositivo.</span> <button id="cloudBtn" style="min-height:36px;padding:6px 12px;margin-left:6px">Entrar para guardar en la nube</button></p></div>
   <div class="kpis">
     <div class="kpi big"><b id="kTot">–</b><span>a cobrar en el día</span></div>
     <div class="kpi"><b id="kGan">–</b><span>tu ganancia</span></div>
@@ -84,6 +84,19 @@ summary{cursor:pointer;color:var(--water);font-weight:600;font-size:13px}
     <div class="kpi"><b id="kHs">–</b><span>jornada</span></div>
   </div>
 </div></header>
+
+<section class="band keybox" id="authBox" hidden><div class="in">
+  <h2>Tu cuenta</h2>
+  <p class="note" style="margin:0 0 10px">Con tu cuenta, tus paradas, costos y servicios se guardan en la nube y los ves igual en la compu y en el celular.</p>
+  <form id="authForm" class="row" style="max-width:720px">
+    <input id="aMail" type="email" placeholder="Tu mail" autocomplete="email" required style="flex:1 1 220px">
+    <input id="aPass" type="password" placeholder="Contraseña (mínimo 6)" autocomplete="current-password" minlength="6" required style="flex:1 1 180px">
+    <button class="pri" type="submit">Entrar</button>
+    <button type="button" id="aNew">Crear cuenta</button>
+    <button type="button" id="aClose">Cerrar</button>
+  </form>
+  <p class="note" id="aMsg"></p>
+</div></section>
 
 <section class="band keybox" id="keyBox" hidden><div class="in">
   <h2>Conectar con Google Maps</h2>
@@ -146,6 +159,7 @@ summary{cursor:pointer;color:var(--water);font-weight:600;font-size:13px}
   </div>
 </div></section>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -166,7 +180,36 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const load=t=>{const s=Object.assign(clone(DEF),t);s.cfg=Object.assign(clone(DEF.cfg),t.cfg||{});return s};
 let S=clone(DEF);
 try{const l=localStorage.getItem(K);if(l)S=load(JSON.parse(l))}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+/* ---------- Supabase ---------- */
+const SB_URL='https://iehalccvjcmdmirxjhmv.supabase.co',SB_KEY='sb_publishable_amimw7E6hmueMc6DL15KLg_ahE12gnN';
+let sb=null,uid=null,tPush;
+try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+ if(!sb||!uid)return;clearTimeout(tPush);$('#cloudTxt').textContent='Guardando…';tPush=setTimeout(pushCloud,1000)}
+async function pushCloud(){
+ const {error}=await sb.from('lavadero_estado').upsert({user_id:uid,data:S,gkey:KEY||null,updated_at:new Date().toISOString()});
+ $('#cloudTxt').textContent=error?'No se pudo guardar en la nube: '+error.message:'Guardado en la nube.'}
+async function onLogin(user){
+ uid=user.id;$('#authBox').hidden=true;$('#cloudBtn').textContent='Salir';$('#cloudTxt').textContent='Conectado: '+user.email+'.';
+ const {data,error}=await sb.from('lavadero_estado').select('data,gkey').eq('user_id',uid).maybeSingle();
+ if(error){$('#cloudTxt').textContent='Error leyendo la nube: '+error.message;return}
+ if(data&&data.data){S=load(data.data);try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}lastDraw='';renderAll();$('#cloudTxt').textContent='Conectado: '+user.email+'. Datos de la nube cargados.'}
+ else pushCloud();
+ if(data&&data.gkey&&!KEY){try{localStorage.setItem(KK,data.gkey)}catch(e){}location.reload()}}
+function onLogout(){uid=null;$('#cloudBtn').textContent='Entrar para guardar en la nube';$('#cloudTxt').textContent='Datos sólo en este dispositivo.'}
+function initCloud(){
+ if(!sb){$('#cloudBar').hidden=true;return}
+ sb.auth.getSession().then(({data})=>{if(data.session)onLogin(data.session.user)});
+ sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'&&session&&session.user.id!==uid)onLogin(session.user);if(ev==='SIGNED_OUT')onLogout()});
+ $('#cloudBtn').addEventListener('click',async()=>{if(uid){await sb.auth.signOut();return}$('#authBox').hidden=false;$('#aMail').focus()});
+ $('#aClose').addEventListener('click',()=>{$('#authBox').hidden=true});
+ const msg=t=>$('#aMsg').textContent=t;
+ const tr=m=>/Invalid login/i.test(m)?'Mail o contraseña incorrectos.':/not confirmed/i.test(m)?'Falta confirmar el mail: revisá tu correo y tocá el link.':/already registered/i.test(m)?'Ese mail ya tiene cuenta: tocá Entrar.':m;
+ $('#authForm').addEventListener('submit',async e=>{e.preventDefault();msg('Entrando…');
+  const {error}=await sb.auth.signInWithPassword({email:$('#aMail').value.trim(),password:$('#aPass').value});msg(error?tr(error.message):'')});
+ $('#aNew').addEventListener('click',async()=>{const f=$('#authForm');if(!f.reportValidity())return;msg('Creando cuenta…');
+  const {data,error}=await sb.auth.signUp({email:$('#aMail').value.trim(),password:$('#aPass').value,options:{emailRedirectTo:location.origin+location.pathname}});
+  msg(error?tr(error.message):data.session?'':'Listo. Te mandamos un mail: tocá el link para confirmar y después entrá.')})}
 const sig=()=>JSON.stringify([S.base.ll,S.volver,S.puntos.map(p=>p.ll)]);
 function hav(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r;const h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 function tour(D,n,back){
@@ -226,7 +269,7 @@ async function startGoogle(){
  mkAuto($('#acBase'),p=>{S.base=p;save();calc()});
  calc()}
 function showKey(msg){$('#keyBox').hidden=false;$('#keyErr').textContent=msg;$('#keyIn').value=KEY}
-$('#keySave').addEventListener('click',()=>{const v=$('#keyIn').value.trim();if(!v)return;try{localStorage.setItem(KK,v)}catch(e){}location.reload()});
+$('#keySave').addEventListener('click',async()=>{const v=$('#keyIn').value.trim();if(!v)return;try{localStorage.setItem(KK,v)}catch(e){}KEY=v;if(sb&&uid)await pushCloud();location.reload()});
 $('#chgKey').addEventListener('click',()=>{showKey('');$('#keyIn').focus()});
 let lastDraw='';
 function drawMap(seqLL){
@@ -299,7 +342,7 @@ twoStep($('#clear'),'¿Seguro? Tocá de nuevo',()=>{S.puntos=[];S.ruta=null;save
 twoStep($('#reset'),'¿Seguro? Tocá de nuevo',()=>{S.cfg=clone(DEF.cfg);S.servicios=clone(DEF.servicios);S.puntos.forEach(p=>{if(p.s>=S.servicios.length)p.s=0});save();renderAll()});
 $('#exp').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='lavadero-datos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{S=load(JSON.parse(await f.text()));save();renderAll()}catch(er){$('#calcMsg').textContent='Ese archivo no es una copia válida.'}e.target.value=''});
-renderAll();startGoogle();
+renderAll();startGoogle();initCloud();
 }
 </script>
 </body>
