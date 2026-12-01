@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { must, sb, GOOGLE_KEY } from '../lib/supabase'
+import { must, sb, ORS_KEY } from '../lib/supabase'
 import { fechaLarga, hoyISO, useClientes, useConfig, useInvalidate, useJornadaAbierta, useLavadero, useLavados, useServicios } from '../lib/data'
 import { calcularPrecios, firmaRuta, horasF, kmF, linkNavegacion, linkWhatsapp, money, rutaEstimada, type Precio } from '../lib/calc'
-import { calcularRutaGoogle } from '../lib/google'
+import { calcularRuta } from '../lib/ors'
 import type { Cliente, Config, Jornada, Lavado, LatLng, Lugar, MedioPago, Servicio } from '../lib/types'
-import MapaRuta from '../components/MapaRuta'
+import MapaRuta, { ElegirEnMapa } from '../components/MapaRuta'
 import BuscarLugar from '../components/BuscarLugar'
 import DosToques from '../components/DosToques'
 
@@ -58,7 +58,7 @@ function Jornada_({ cfg, servicios, clientes, jornada, lavados }: {
   const activos = lavados.filter((l) => l.estado !== 'cancelado')
   const cancelados = lavados.filter((l) => l.estado === 'cancelado')
   const firma = firmaRuta(cfg, jornada.volver, lavados)
-  const vigente = !!GOOGLE_KEY && jornada.ruta_firma === firma && jornada.km != null && activos.length > 0
+  const vigente = !!ORS_KEY && jornada.ruta_firma === firma && jornada.km != null && activos.length > 0
 
   const ruta = useMemo(() => {
     if (vigente) {
@@ -80,11 +80,11 @@ function Jornada_({ cfg, servicios, clientes, jornada, lavados }: {
   const telDe = new Map(clientes.map((x) => [x.id, x.telefono]))
 
   async function calcular() {
-    if (!GOOGLE_KEY) { setMsg('Falta la clave de Google Maps: por ahora se usan km estimados.'); return }
+    if (!ORS_KEY) { setMsg('Falta la clave de OpenRouteService: por ahora se usan km estimados.'); return }
     if (!activos.length) { setMsg('Agregá al menos una parada.'); return }
-    setCalculando(true); setMsg('Consultando Google Maps…')
+    setCalculando(true); setMsg('Calculando recorrido…')
     try {
-      const r = await calcularRutaGoogle(base, activos.map((l) => [l.lat, l.lng]), jornada.volver)
+      const r = await calcularRuta(base, activos.map((l) => [l.lat, l.lng]), jornada.volver)
       await Promise.all(r.orden.map((i, k) => upd('lavados', activos[i].id, { orden: k + 1, km_tramo: r.tramos[k] ?? 0 })))
       await upd('jornadas', jornada.id, { km: r.km, minutos_manejo: r.minutos, polyline: r.polyline, ruta_firma: firma })
       await inv('lavados', 'jornada-abierta')
@@ -120,7 +120,7 @@ function Jornada_({ cfg, servicios, clientes, jornada, lavados }: {
         <div className="flex flex-wrap gap-x-8 gap-y-2">
           <Kpi v={money(c.total)} t="a cobrar" grande />
           <Kpi v={money(c.ganancia)} t="ganancia" />
-          <Kpi v={kmF(ruta.km)} t={vigente ? 'km (Google Maps)' : 'km estimados'} />
+          <Kpi v={kmF(ruta.km)} t={vigente ? 'km reales' : 'km estimados'} />
           <Kpi v={horasF(ruta.minutos + c.minutosServicio)} t="jornada" />
           <Kpi v={money(cobrado)} t="ya cobrado" />
         </div>
@@ -145,7 +145,7 @@ function Jornada_({ cfg, servicios, clientes, jornada, lavados }: {
           {msg && <p className="nota mb-2">{msg}</p>}
           {!vigente && activos.length > 0 && (
             <p className="text-sm bg-[#fff1ec] border border-coral rounded-lg p-2 mb-2">
-              Km y orden <b>estimados</b>. {GOOGLE_KEY ? 'Tocá Calcular mejor ruta para usar los km reales de Google Maps.' : 'Cargá la clave de Google para km reales.'}
+              Km y orden <b>estimados</b>. {ORS_KEY ? 'Tocá Calcular mejor ruta para usar los km reales por calle.' : 'Falta la clave de OpenRouteService para km reales.'}
             </p>
           )}
           <Fila n="A" base titulo={cfg.base_nombre} sub={cfg.base_direccion || 'Salida'} />
@@ -315,6 +315,8 @@ function AgregarParada({ cfg, jornada, clientes, servicios, yaEn }: {
       ) : (
         <div className="bg-white rounded-lg border border-linea p-3 space-y-2">
           <p className="text-sm"><b>Dirección:</b> {nuevo.direccion}</p>
+          <ElegirEnMapa lat={nuevo.lat} lng={nuevo.lng} onChange={(lat, lng) => setNuevo({ ...nuevo, lat, lng })} />
+          <p className="nota">Si el pin no quedó justo en la casa, tocá el mapa o arrastralo.</p>
           <div className="grid sm:grid-cols-2 gap-2">
             <div><label className="lbl" htmlFor="nn">Nombre del cliente</label><input id="nn" className="inp" value={nombre} onChange={(e) => setNombre(e.target.value)} /></div>
             <div><label className="lbl" htmlFor="nt">Celular (opcional)</label><input id="nt" className="inp" inputMode="tel" placeholder="358 412-3456" value={tel} onChange={(e) => setTel(e.target.value)} /></div>

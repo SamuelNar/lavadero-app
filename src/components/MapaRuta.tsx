@@ -1,50 +1,80 @@
-import { useEffect } from 'react'
-import { AdvancedMarker, Map, Polyline, useMap } from '@vis.gl/react-google-maps'
-import { GOOGLE_KEY } from '../lib/supabase'
+import { useEffect, useMemo } from 'react'
+import L from 'leaflet'
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { decodificar } from '../lib/ors'
+import type { LatLng } from '../lib/types'
 
 interface Punto { lat: number; lng: number; label: string; titulo: string }
-interface Props { base: Punto; puntos: Punto[]; polyline?: string | null }
 
-export default function MapaRuta(p: Props) {
-  if (!GOOGLE_KEY)
-    return (
-      <div className="h-full min-h-[360px] rounded-2xl border border-linea bg-espuma grid place-items-center p-6 text-center nota">
-        El mapa aparece cuando se carga la clave de Google Maps.
-      </div>
-    )
+export const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+export const ATRIB = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+
+export function icono(label: string, base?: boolean) {
+  return L.divIcon({
+    className: '',
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+    html: `<div class="pin ${base ? 'pin-base' : ''}">${label}</div>`,
+  })
+}
+
+/** Mapa del recorrido: base, paradas numeradas y el camino por calle si está calculado. */
+export default function MapaRuta({ base, puntos, polyline }: { base: Punto; puntos: Punto[]; polyline?: string | null }) {
+  const camino = useMemo(() => (polyline ? decodificar(polyline) : null), [polyline])
   return (
-    <div className="h-full min-h-[360px] md:min-h-[460px] rounded-2xl overflow-hidden border border-linea">
-      <Map defaultCenter={{ lat: p.base.lat, lng: p.base.lng }} defaultZoom={13} mapId="DEMO_MAP_ID"
-        gestureHandling="greedy" disableDefaultUI zoomControl style={{ width: '100%', height: '100%' }}>
-        <Marcador p={p.base} base />
-        {p.puntos.map((x) => <Marcador key={x.label + x.lat} p={x} />)}
-        {p.polyline && <Polyline encodedPath={p.polyline} strokeColor="#0a84c6" strokeWeight={5} strokeOpacity={0.85} />}
-        <Encuadre puntos={[p.base, ...p.puntos]} />
-      </Map>
+    <div className="h-full min-h-[360px] md:min-h-[460px] rounded-2xl overflow-hidden border border-linea relative z-0">
+      <MapContainer center={[base.lat, base.lng]} zoom={13} className="w-full h-full min-h-[360px] md:min-h-[460px]">
+        <TileLayer url={TILES} attribution={ATRIB} />
+        {camino ? (
+          <Polyline positions={camino} pathOptions={{ color: '#0a84c6', weight: 5, opacity: 0.85 }} />
+        ) : (
+          puntos.length > 0 && <Polyline positions={[[base.lat, base.lng], ...puntos.map((p) => [p.lat, p.lng] as LatLng)]} pathOptions={{ color: '#035e96', weight: 2, dashArray: '6 6' }} />
+        )}
+        <Marker position={[base.lat, base.lng]} icon={icono('A', true)}><Tooltip>{base.titulo}</Tooltip></Marker>
+        {puntos.map((p) => (
+          <Marker key={p.label + p.lat + p.lng} position={[p.lat, p.lng]} icon={icono(p.label)}><Tooltip>{p.titulo}</Tooltip></Marker>
+        ))}
+        <Encuadre puntos={[base, ...puntos]} />
+      </MapContainer>
     </div>
   )
 }
 
-function Marcador({ p, base }: { p: Punto; base?: boolean }) {
-  return (
-    <AdvancedMarker position={{ lat: p.lat, lng: p.lng }} title={p.titulo}>
-      <div className={`grid place-items-center w-8 h-8 text-white font-bold text-sm shadow ${base ? 'bg-tinta rounded-md' : 'bg-agua rounded-full border-2 border-white'}`}>
-        {p.label}
-      </div>
-    </AdvancedMarker>
-  )
-}
-
-function Encuadre({ puntos }: { puntos: Punto[] }) {
+function Encuadre({ puntos }: { puntos: { lat: number; lng: number }[] }) {
   const map = useMap()
   const clave = puntos.map((p) => p.lat.toFixed(5) + p.lng.toFixed(5)).join('|')
   useEffect(() => {
-    if (!map || !puntos.length) return
-    if (puntos.length === 1) { map.setCenter(puntos[0]); map.setZoom(13); return }
-    const b = new google.maps.LatLngBounds()
-    puntos.forEach((p) => b.extend(p))
-    map.fitBounds(b, 60)
+    if (puntos.length < 2) { map.setView([puntos[0].lat, puntos[0].lng], 13); return }
+    map.fitBounds(L.latLngBounds(puntos.map((p) => [p.lat, p.lng] as LatLng)), { padding: [40, 40] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, clave])
+  return null
+}
+
+/** Mapa chico para ubicar un punto: tocá el mapa o arrastrá el pin. */
+export function ElegirEnMapa({ lat, lng, onChange }: { lat: number; lng: number; onChange: (lat: number, lng: number) => void }) {
+  return (
+    <div className="h-56 rounded-xl overflow-hidden border border-linea relative z-0">
+      <MapContainer center={[lat, lng]} zoom={16} className="w-full h-full">
+        <TileLayer url={TILES} attribution={ATRIB} />
+        <Marker position={[lat, lng]} icon={icono('●')} draggable
+          eventHandlers={{ dragend: (e) => { const p = (e.target as L.Marker).getLatLng(); onChange(p.lat, p.lng) } }} />
+        <Toque onChange={onChange} />
+        <Seguir lat={lat} lng={lng} />
+      </MapContainer>
+    </div>
+  )
+}
+
+function Toque({ onChange }: { onChange: (lat: number, lng: number) => void }) {
+  useMapEvents({ click: (e) => onChange(e.latlng.lat, e.latlng.lng) })
+  return null
+}
+
+function Seguir({ lat, lng }: { lat: number; lng: number }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!map.getBounds().pad(-0.2).contains([lat, lng])) map.setView([lat, lng], map.getZoom())
+  }, [map, lat, lng])
   return null
 }

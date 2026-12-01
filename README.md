@@ -1,7 +1,7 @@
 # Lavadero en ruta
 
 App web para un lavadero a domicilio: cargás los clientes del día, calcula el mejor recorrido
-con km reales (Google Maps) y el precio de cada lavado según tus costos.
+con km reales (OpenRouteService) y el precio de cada lavado según tus costos.
 
 **App:** https://samuelnar.github.io/lavadero-app/
 
@@ -10,14 +10,14 @@ con km reales (Google Maps) y el precio de cada lavado según tus costos.
 - React 19 + Vite + TypeScript + Tailwind 4
 - TanStack Query, React Router (HashRouter, para GitHub Pages)
 - Supabase: Postgres, login con mail y contraseña, RLS
-- Google Maps: Maps JavaScript API, Places API (New), Routes API
+- Mapas: Leaflet + OpenStreetMap; rutas, matriz de distancias y búsqueda de direcciones con OpenRouteService (gratis)
 - Deploy: GitHub Actions → GitHub Pages en cada push a `main`
 
 ## Desarrollo local
 
 ```bash
 npm install
-cp .env.example .env.local   # completar VITE_GOOGLE_MAPS_KEY si la tenés
+cp .env.example .env.local   # completar VITE_ORS_KEY
 npm run dev
 ```
 
@@ -55,14 +55,16 @@ Se redondea para arriba. Al cerrar el día, el desglose queda guardado en `lavad
 - Site URL: `https://samuelnar.github.io/lavadero-app/`
 - Redirect URLs: `https://samuelnar.github.io/lavadero-app/**`
 
-### Clave de Google Maps
-1. https://console.cloud.google.com → proyecto → activar **Maps JavaScript API**, **Places API (New)** y **Routes API**.
-2. Credenciales → Crear clave de API.
-3. Restringirla: *Sitios web* → `https://samuelnar.github.io/*` y `http://localhost:5173/*`; *APIs* → sólo esas 3.
-4. GitHub → repo → Settings → Secrets and variables → Actions → **New repository secret** `GOOGLE_MAPS_KEY`.
-5. Volver a correr el deploy (Actions → Deploy → Run workflow) o hacer un push.
+### Clave de OpenRouteService (gratis, sin tarjeta)
+1. Registrarse en https://openrouteservice.org/dev/#/signup y confirmar el mail.
+2. Dashboard → Request a token → tipo **Standard** → CREATE TOKEN.
+3. GitHub → repo → Settings → Secrets and variables → Actions → **New repository secret** `ORS_KEY`.
+4. Volver a correr el deploy (Actions → Deploy → Run workflow) o hacer un push.
 
-Sin clave la app funciona igual con km estimados (línea recta × 1,3) y carga de ubicaciones por coordenadas.
+Límites gratis por día: 2.000 rutas, 500 matrices, 1.000 búsquedas. Al pasarse, deja de responder hasta el día
+siguiente (no cobra). La clave queda visible en el JS publicado: lo peor que puede pasar es que alguien gaste la cuota.
+
+Sin clave la app funciona igual con km estimados (línea recta × 1,3) y carga de ubicaciones por coordenadas o tocando el mapa.
 
 ## Prototipo
 

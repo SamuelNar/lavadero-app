@@ -1,81 +1,90 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMapsLibrary } from '@vis.gl/react-google-maps'
-import { GOOGLE_KEY } from '../lib/supabase'
+import { ORS_KEY } from '../lib/supabase'
 import { parseCoords } from '../lib/calc'
+import { autocompletar, direccionDe } from '../lib/ors'
 import type { Lugar } from '../lib/types'
+import { ElegirEnMapa } from './MapaRuta'
 
 interface Props {
   onPick: (l: Lugar) => void
   cerca?: { lat: number; lng: number }
-  placeholder?: string
 }
 
-/** Buscador de direcciones de Google; sin clave, acepta coordenadas o link de Maps. */
-export default function BuscarLugar(p: Props) {
-  return GOOGLE_KEY ? <BuscarGoogle {...p} /> : <BuscarCoords {...p} />
-}
-
-function BuscarGoogle({ onPick, cerca }: Props) {
-  const places = useMapsLibrary('places')
-  const box = useRef<HTMLDivElement>(null)
-  const pick = useRef(onPick)
-  pick.current = onPick
+/**
+ * Buscador de direcciones (OpenRouteService). También acepta coordenadas o un link de Google Maps,
+ * y "Marcar en el mapa" para tocar el lugar exacto.
+ */
+export default function BuscarLugar({ onPick, cerca }: Props) {
+  const [t, setT] = useState('')
+  const [res, setRes] = useState<Lugar[]>([])
   const [err, setErr] = useState('')
+  const [buscando, setBuscando] = useState(false)
+  const [mapa, setMapa] = useState(false)
+  const ctl = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    if (!places || !box.current) return
-    const opts: google.maps.places.PlaceAutocompleteElementOptions = { includedRegionCodes: ['ar'] }
-    if (cerca) opts.locationBias = { center: cerca, radius: 30000 }
-    const el = new places.PlaceAutocompleteElement(opts)
-    box.current.replaceChildren(el)
-    const onSelect = async (e: Event) => {
-      try {
-        const pred = (e as unknown as { placePrediction?: google.maps.places.PlacePrediction }).placePrediction
-        if (!pred) return
-        const place = pred.toPlace()
-        await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] })
-        if (!place.location) return
-        pick.current({
-          nombre: place.displayName || place.formattedAddress || 'Sin nombre',
-          direccion: place.formattedAddress || '',
-          lat: place.location.lat(),
-          lng: place.location.lng(),
-        })
-        setErr('')
-      } catch (er) {
-        setErr('Error de Google: ' + (er as Error).message)
-      }
-    }
-    el.addEventListener('gmp-select', onSelect)
-    return () => el.removeEventListener('gmp-select', onSelect)
-  }, [places, cerca?.lat, cerca?.lng])
+    const texto = t.trim()
+    if (!ORS_KEY || texto.length < 3 || parseCoords(texto)) { setRes([]); return }
+    const id = window.setTimeout(async () => {
+      ctl.current?.abort()
+      const c = new AbortController()
+      ctl.current = c
+      setBuscando(true)
+      try { setRes(await autocompletar(texto, cerca, c.signal)); setErr('') }
+      catch (e) { if ((e as Error).name !== 'AbortError') setErr((e as Error).message) }
+      setBuscando(false)
+    }, 400)
+    return () => window.clearTimeout(id)
+  }, [t, cerca?.lat, cerca?.lng])
+
+  function elegir(l: Lugar) { onPick(l); setT(''); setRes([]); setMapa(false) }
+
+  async function usarCoords() {
+    const c = parseCoords(t)
+    if (!c) { setErr('Escribí una dirección y elegila de la lista, o pegá coordenadas de Google Maps (ej: -33.1232, -64.3493).'); return }
+    elegir({ nombre: '', direccion: await direccionDe(c[0], c[1]), lat: c[0], lng: c[1] })
+  }
 
   return (
-    <div>
-      <div ref={box}><input className="inp" disabled placeholder="Cargando buscador…" /></div>
+    <div className="relative">
+      <div className="flex gap-2">
+        <input className="inp" value={t} onChange={(e) => setT(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); res[0] ? elegir(res[0]) : usarCoords() } }}
+          placeholder={ORS_KEY ? 'Calle y número, barrio o lugar' : 'Coordenadas o link de Google Maps'} />
+        {parseCoords(t) && <button type="button" className="btn" onClick={usarCoords}>Usar</button>}
+      </div>
+      {res.length > 0 && (
+        <div className="absolute z-[1000] left-0 right-0 mt-1 bg-white border border-linea rounded-xl shadow-lg overflow-hidden">
+          {res.map((l, i) => (
+            <button key={i} type="button" className="block w-full text-left px-3 py-2 hover:bg-espuma text-sm border-b border-linea last:border-0" onClick={() => elegir(l)}>
+              <b>{l.nombre}</b><small className="block text-gris">{l.direccion}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-x-3 items-center mt-1">
+        {buscando && <span className="nota">Buscando…</span>}
+        <button type="button" className="text-agua text-[13px] font-semibold py-1" onClick={() => setMapa(!mapa)}>
+          {mapa ? 'Cerrar mapa' : 'No aparece: marcar en el mapa'}
+        </button>
+      </div>
+      {mapa && <MarcarEnMapa inicio={cerca} onOk={elegir} />}
       {err && <p className="err mt-1">{err}</p>}
     </div>
   )
 }
 
-function BuscarCoords({ onPick, placeholder }: Props) {
-  const [t, setT] = useState('')
-  const [err, setErr] = useState('')
-  function ok() {
-    const c = parseCoords(t)
-    if (!c) { setErr('No encuentro coordenadas. Copialas de Google Maps, ej: -33.1232, -64.3493'); return }
-    onPick({ nombre: '', direccion: `${c[0]}, ${c[1]}`, lat: c[0], lng: c[1] })
-    setT(''); setErr('')
-  }
+function MarcarEnMapa({ inicio, onOk }: { inicio?: { lat: number; lng: number }; onOk: (l: Lugar) => void }) {
+  const [p, setP] = useState(inicio || { lat: -33.1232, lng: -64.3493 })
+  const [ocupado, setOcupado] = useState(false)
   return (
-    <div>
-      <div className="flex gap-2">
-        <input className="inp" value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ok()}
-          placeholder={placeholder || 'Coordenadas o link de Google Maps'} />
-        <button type="button" className="btn" onClick={ok}>Usar</button>
-      </div>
-      <p className="nota mt-1">Sin clave de Google: en Maps mantené apretado el lugar y copiá los números.</p>
-      {err && <p className="err mt-1">{err}</p>}
+    <div className="mt-2 space-y-2">
+      <p className="nota">Tocá el mapa o arrastrá el pin hasta la casa del cliente.</p>
+      <ElegirEnMapa lat={p.lat} lng={p.lng} onChange={(lat, lng) => setP({ lat, lng })} />
+      <button type="button" className="btn btn-pri" disabled={ocupado}
+        onClick={async () => { setOcupado(true); onOk({ nombre: '', direccion: await direccionDe(p.lat, p.lng), lat: p.lat, lng: p.lng }); setOcupado(false) }}>
+        Usar este punto
+      </button>
     </div>
   )
 }

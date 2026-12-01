@@ -4,6 +4,7 @@ import { useClientes, useConfig, useInvalidate, useLavadero } from '../lib/data'
 import { linkWhatsapp } from '../lib/calc'
 import type { Cliente, Lugar } from '../lib/types'
 import BuscarLugar from '../components/BuscarLugar'
+import { ElegirEnMapa } from '../components/MapaRuta'
 import DosToques from '../components/DosToques'
 
 export default function Clientes() {
@@ -78,6 +79,12 @@ function Editor({ cliente, cerca, onDone }: { cliente?: Cliente; cerca: { lat: n
           </>
         )}
       </div>
+      {lugar && (
+        <div>
+          <ElegirEnMapa lat={lugar.lat} lng={lugar.lng} onChange={(lat, lng) => setLugar({ ...lugar, lat, lng })} />
+          <p className="nota mt-1">Tocá el mapa o arrastrá el pin para dejarlo justo en la casa.</p>
+        </div>
+      )}
       <div className="grid sm:grid-cols-2 gap-3">
         <div><label className="lbl" htmlFor="cn">Nombre</label><input id="cn" className="inp" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></div>
         <div><label className="lbl" htmlFor="ct">Celular</label><input id="ct" className="inp" inputMode="tel" placeholder="358 412-3456" value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} /></div>

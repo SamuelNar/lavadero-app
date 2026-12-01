@@ -45,4 +45,10 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; line-hei
 .err { font-size: 14px; color: var(--color-coral); }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-gmp-place-autocomplete { width: 100%; display: block; }
+.pin {
+  width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9999px;
+  background: var(--color-agua); color: #fff; font: 700 13px var(--font-display);
+  border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35);
+}
+.pin-base { background: var(--color-tinta); border-radius: 6px; }
+.leaflet-container { font-family: var(--font-sans); }

@@ -28,7 +28,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://iehalccvjcmdmirxjhmv.supabase.co
           VITE_SUPABASE_KEY: sb_publishable_amimw7E6hmueMc6DL15KLg_ahE12gnN
-          VITE_GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+          VITE_ORS_KEY: ${{ secrets.ORS_KEY }}
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
