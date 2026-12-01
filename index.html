@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lavadero en ruta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07131d);--ink:light-dark(#0a2233,#e6f2f8);--mut:light-dark(#4d6575,#93abba);--water:light-dark(#0a84c6,#47b6f0);--deep:light-dark(#035e96,#0b3a57);--foam:light-dark(#eef7fc,#0d2130);--acc:light-dark(#e8432a,#ff7a5e);--line:light-dark(#cfe2ee,#1f3a4d);--c1:light-dark(#9fd4f2,#2c6f96);--c3:light-dark(#0a84c6,#5fb9ea);--c4:light-dark(#035e96,#9ad6f6)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Archivo,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+h2{font-size:22px;font-weight:700;margin-bottom:12px}
+.top{background:var(--deep);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+.top .in{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
+.top p{margin:6px 0 0;opacity:.85;max-width:46ch}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 32px}
+.kpi b{display:block;font:800 clamp(26px,3.6vw,38px)/1 Archivo,sans-serif;white-space:nowrap}
+.kpi span{font-size:13px;opacity:.85}
+.kpi.big b{color:#ffd9cf}
+.main{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+#map{min-height:420px;background:var(--foam);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;place-items:center;color:var(--mut);padding:16px;text-align:center}
+.sheet{border:1px solid var(--line);border-radius:12px;padding:16px}
+.stop{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.num{width:28px;height:28px;border-radius:50%;background:var(--water);color:#fff;display:grid;place-items:center;font:700 13px Archivo,sans-serif}
+.num.base{border-radius:6px;background:var(--ink);color:var(--bg)}
+.stop small{display:block;color:var(--mut);font-size:13px}
+.price{font:800 20px Archivo,sans-serif;color:var(--acc);white-space:nowrap;text-align:right}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.note b{color:var(--ink)}
+a.btn,button{font:600 14px Inter,sans-serif;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+a.btn.pri,button.pri{background:var(--water);border-color:var(--water);color:#fff}
+button.big{font-size:16px;padding:12px 20px}
+button:hover,a.btn:hover{border-color:var(--water)}
+button:disabled{opacity:.5;cursor:default}
+button.warn{color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.eds{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.eds{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.split{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.panel{background:var(--foam);border:1px solid var(--line);border-radius:12px;padding:16px}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-height:42px}
+gmp-place-autocomplete{width:100%;display:block}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+.pt{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 64px 44px;gap:8px;align-items:end;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.pt small{grid-column:1/-1;color:var(--mut);font-size:13px;margin-top:-4px}
+.pt button,.sv button{padding:0;justify-content:center;width:44px}
+@media(max-width:600px){.pt{grid-template-columns:minmax(0,1fr) 64px 44px}.pt .f-n{grid-column:1/-1}}
+.cfg{display:grid;gap:18px}
+.grp h3{font:700 16px Archivo,sans-serif;margin:0}
+.grp .note{margin:2px 0 8px}
+.gf{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.sv{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
+@media(max-width:600px){.sv{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.sv>div:first-child{grid-column:1/-1}}
+.unit{position:relative}.unit input{padding-right:52px}.unit em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);margin:10px 0 0}.chk input{width:20px;min-height:20px}
+details{margin-top:4px;font-size:14px}
+summary{cursor:pointer;color:var(--water);font-weight:600;font-size:13px}
+.cta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:8px 10px;margin-top:6px;background:var(--foam);border-radius:8px;font-variant-numeric:tabular-nums}
+.cta span:nth-child(even),.cta b:last-child{text-align:right;white-space:nowrap}
+.cta b{border-top:1px solid var(--line);padding-top:4px;margin-top:2px}
+.bars .b{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(0,2fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.bars i{display:block;height:18px;border-radius:3px}
+.bars .v{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:80px}
+.err{color:var(--acc);font-size:14px}
+.stale{background:light-dark(#fff1ec,#2a140f);border:1px solid var(--acc);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.keybox{background:light-dark(#fff8e6,#221c0b);border-bottom:1px solid var(--line)}
+.keybox ol{margin:8px 0;padding-left:20px;font-size:15px}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+  <div><h1>Lavadero en ruta</h1><p>Cargá las direcciones del día: Google Maps calcula los km reales, arma el mejor orden y la app te dice cuánto cobrar en cada parada.</p></div>
+  <div class="kpis">
+    <div class="kpi big"><b id="kTot">–</b><span>a cobrar en el día</span></div>
+    <div class="kpi"><b id="kGan">–</b><span>tu ganancia</span></div>
+    <div class="kpi"><b id="kKm">–</b><span id="kKmL">recorrido</span></div>
+    <div class="kpi"><b id="kHs">–</b><span>jornada</span></div>
+  </div>
+</div></header>
+
+<section class="band keybox" id="keyBox" hidden><div class="in">
+  <h2>Conectar con Google Maps</h2>
+  <ol>
+    <li>Entrá a <b>console.cloud.google.com</b> con tu cuenta de Google y creá un proyecto (te pide una tarjeta; Google da crédito gratis todos los meses).</li>
+    <li>En "APIs y servicios → Biblioteca" activá: <b>Maps JavaScript API</b>, <b>Places API (New)</b> y <b>Routes API</b>.</li>
+    <li>En "Credenciales" tocá "Crear credenciales → Clave de API" y copiala.</li>
+  </ol>
+  <div class="row" style="max-width:640px"><input id="keyIn" placeholder="Pegá acá tu clave (empieza con AIza…)" autocomplete="off"><button class="pri" id="keySave">Conectar</button></div>
+  <p class="note" id="keyErr"></p>
+</div></section>
+
+<section class="band"><div class="in main">
+  <div id="map">Conectá Google Maps para ver el mapa.</div>
+  <div class="sheet">
+    <h2>Orden del recorrido</h2>
+    <div id="stale"></div>
+    <div class="row" style="margin:0 0 8px"><button class="pri big" id="calc">Calcular mejor ruta</button><span class="note" id="calcMsg" style="margin:0"></span></div>
+    <div id="list"></div>
+    <p class="note" id="ahorro"></p>
+    <div class="row"><a class="btn" id="gmaps" href="#" target="_blank" rel="noopener">Navegar con Google Maps</a></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in eds">
+  <div class="panel">
+    <h2>Paradas</h2>
+    <label>Agregar cliente: buscá la dirección o el lugar</label>
+    <div id="acAdd"><input disabled placeholder="Conectá Google Maps para buscar direcciones"></div>
+    <div id="pts" style="margin-top:16px"></div>
+    <div class="pt" style="border:0;margin:0">
+      <div class="f-n"><label>Punto de salida (A)</label><div id="acBase"><input disabled></div></div>
+      <div style="grid-column:span 3;align-self:center"><b id="baseTxt"></b></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="volver"> Volver al punto de salida al terminar</label>
+    <div class="row"><button class="warn" id="clear">Nuevo día (borrar paradas)</button></div>
+  </div>
+  <div class="panel">
+    <h2>Costos</h2>
+    <div class="cfg" id="cfg"></div>
+    <div class="row"><button id="reset">Volver a valores de ejemplo</button></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in split">
+  <div class="panel">
+    <h2>Servicios</h2>
+    <p class="note" style="margin:0 0 12px"><b>Gasto en productos:</b> lo que gastás en shampoo, cera, silicona, etc. en un lavado. <b>Querés ganar:</b> lo que te querés llevar limpio por ese lavado. Los minutos sirven para calcular cuánto dura la jornada.</p>
+    <div id="svs"></div>
+    <div class="row"><button id="addSv">+ Agregar servicio</button></div>
+  </div>
+  <div>
+    <h2>De qué se compone un lavado</h2>
+    <p class="note" style="margin:0 0 8px" id="bTit"></p>
+    <div class="bars" id="bars"></div>
+    <p class="note"><b>Cómo sale el precio:</b> productos + tu ganancia + una parte de los gastos fijos del día + una parte de la nafta del recorrido.</p>
+    <p class="note" id="explica"></p>
+    <p class="note">Cada km te cuesta <b id="cKm">–</b> · Cada día de trabajo tiene que cubrir <b id="cFijo">–</b> de gastos fijos.</p>
+    <div class="row"><button id="exp">Guardar copia de mis datos</button><label class="btn" style="margin:0;font:600 14px Inter;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer">Cargar copia<input type="file" id="imp" accept=".json" hidden></label><button id="chgKey">Cambiar clave de Google</button></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
+const kmF=n=>(n||0).toFixed(1).replace('.',',')+' km';
+const K='lavadero-ruta-gm-v1',KK='lavadero-gm-key';
+const RC=[-33.1232,-64.3493];
+const DEF={base:{n:'Base',addr:'Río Cuarto, Córdoba',ll:RC},volver:true,
+ cfg:{nafta:1400,consumo:10,desgaste:60,fijos:350000,mant:80000,dias:22,redondeo:500},
+ servicios:[{n:'Auto',p:2500,g:12000,m:60},{n:'Camioneta / SUV',p:3800,g:16000,m:90},{n:'Moto',p:1200,g:7000,m:40}],
+ puntos:[],ruta:null};
+const GROUPS=[
+ {t:'Vehículo',h:'Con esto sale cuánto te cuesta cada km que manejás.',f:[['nafta','Precio del litro de nafta','$/L'],['consumo','Cuántos km hace con 1 litro','km/L'],['desgaste','Desgaste por km (cubiertas, aceite, service)','$/km']]},
+ {t:'Gastos del mes',h:'Lo que pagás trabajes o no. Se reparte entre los días que salís a trabajar.',f:[['fijos','Fijos: seguro, monotributo, celular…','$'],['mant','Arreglos y repuestos de herramientas','$'],['dias','Días que trabajás por mes','días']]},
+ {t:'Precio',h:'',f:[['redondeo','Redondear el precio para arriba a','$']]}];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const load=t=>{const s=Object.assign(clone(DEF),t);s.cfg=Object.assign(clone(DEF.cfg),t.cfg||{});return s};
+let S=clone(DEF);
+try{const l=localStorage.getItem(K);if(l)S=load(JSON.parse(l))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const sig=()=>JSON.stringify([S.base.ll,S.volver,S.puntos.map(p=>p.ll)]);
+function hav(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r;const h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+function tour(D,n,back){
+ const len=o=>{if(!o.length)return 0;let s=D[0][o[0]];for(let i=1;i<o.length;i++)s+=D[o[i-1]][o[i]];if(back)s+=D[o[o.length-1]][0];return s};
+ const ids=[...Array(n)].map((_,i)=>i+1);let best=ids.slice(),bl=len(best);const naive=bl;
+ if(n<=8){const a=ids.slice();const perm=k=>{if(k===a.length){const l=len(a);if(l<bl-1e-9){bl=l;best=a.slice()}return}for(let i=k;i<a.length;i++){[a[k],a[i]]=[a[i],a[k]];perm(k+1);[a[k],a[i]]=[a[i],a[k]]}};perm(0)}
+ else{let cur=0,left=new Set(ids),o=[];while(left.size){let b=null,bd=Infinity;for(const j of left)if(D[cur][j]<bd){bd=D[cur][j];b=j}o.push(b);left.delete(b);cur=b}
+  let imp=true,ol=len(o);while(imp){imp=false;for(let i=0;i<n-1;i++)for(let k=i+1;k<n;k++){const c=o.slice(0,i).concat(o.slice(i,k+1).reverse(),o.slice(k+1));const l=len(c);if(l<ol-1e-9){o=c;ol=l;imp=true}}}
+  if(ol<bl){best=o;bl=ol}}
+ return{o:best,d:bl,naive}}
+
+/* ---------- Google ---------- */
+let KEY='';try{KEY=localStorage.getItem(KK)||''}catch(e){}
+let gm=null,map=null,marks=[],line=null;
+const wp=ll=>({location:{latLng:{latitude:ll[0],longitude:ll[1]}}});
+async function gpost(url,body,mask){
+ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':KEY,'X-Goog-FieldMask':mask},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>null);
+ if(!r.ok){const m=(j&&(j.error?.message||j[0]?.error?.message))||('Error '+r.status);throw new Error(m)}
+ return j}
+async function calcRuta(){
+ const n=S.puntos.length;if(!n){$('#calcMsg').textContent='Agregá al menos una parada.';return}
+ if(n>24){$('#calcMsg').textContent='Máximo 24 paradas por día.';return}
+ const btn=$('#calc');btn.disabled=true;$('#calcMsg').textContent='Consultando Google Maps…';
+ try{
+  const L=[S.base.ll,...S.puntos.map(p=>p.ll)];
+  const m=await gpost('https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix',{origins:L.map(ll=>({waypoint:wp(ll)})),destinations:L.map(ll=>({waypoint:wp(ll)})),travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE'},'originIndex,destinationIndex,distanceMeters,duration,condition');
+  const D=L.map(()=>L.map(()=>1e9));L.forEach((_,i)=>D[i][i]=0);
+  (Array.isArray(m)?m:[]).forEach(e=>{if(e.condition==='ROUTE_EXISTS'||e.distanceMeters!=null)D[e.originIndex??0][e.destinationIndex??0]=(e.distanceMeters||0)/1000});
+  const t=tour(D,n,S.volver);const ord=t.o.map(j=>j-1);
+  const seq=ord.map(i=>S.puntos[i].ll);let dest,inter;
+  if(S.volver){dest=S.base.ll;inter=seq}else{dest=seq[seq.length-1];inter=seq.slice(0,-1)}
+  const r=await gpost('https://routes.googleapis.com/directions/v2:computeRoutes',{origin:wp(S.base.ll),destination:wp(dest),intermediates:inter.map(wp),travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE',languageCode:'es-419',units:'METRIC'},'routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline,routes.legs.distanceMeters');
+  const ro=r.routes&&r.routes[0];if(!ro)throw new Error('Google no encontró un camino entre esos puntos.');
+  S.ruta={sig:sig(),order:ord,legs:(ro.legs||[]).map(l=>(l.distanceMeters||0)/1000),km:(ro.distanceMeters||0)/1000,min:parseInt(ro.duration||'0')/60,poly:ro.polyline?.encodedPolyline||'',ahorro:Math.max(0,t.naive-t.d)};
+  save();$('#calcMsg').textContent='';calc();
+ }catch(e){$('#calcMsg').textContent='No se pudo calcular: '+e.message}
+ btn.disabled=false}
+function loadMaps(){
+ return new Promise((res,rej)=>{window.__gmInit=()=>res();window.gm_authFailure=()=>{showKey('Google rechazó la clave. Revisá que esté bien copiada y que las 3 APIs estén activadas.')};
+  const sc=document.createElement('script');sc.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(KEY)+'&v=weekly&libraries=places,geometry,marker&loading=async&language=es&region=AR&callback=__gmInit';sc.onerror=()=>rej(new Error('Sin conexión'));document.head.appendChild(sc)})}
+function mkAuto(holder,onPick){
+ const opts={includedRegionCodes:['ar'],locationBias:{center:{lat:S.base.ll[0],lng:S.base.ll[1]},radius:30000}};
+ let el;try{el=new google.maps.places.PlaceAutocompleteElement(opts)}catch(e){el=new google.maps.places.PlaceAutocompleteElement({})}
+ holder.innerHTML='';holder.appendChild(el);
+ const handle=async place=>{await place.fetchFields({fields:['displayName','formattedAddress','location']});
+  onPick({n:place.displayName||place.formattedAddress||'Cliente',addr:place.formattedAddress||'',ll:[place.location.lat(),place.location.lng()]})};
+ el.addEventListener('gmp-select',e=>{if(e.placePrediction)handle(e.placePrediction.toPlace()).catch(er=>alertMsg(er))});
+ el.addEventListener('gmp-placeselect',e=>{if(e.place)handle(e.place).catch(er=>alertMsg(er))})}
+const alertMsg=e=>{$('#calcMsg').textContent='Error de Google: '+(e.message||e)};
+async function startGoogle(){
+ if(!KEY){showKey('');return}
+ try{await loadMaps()}catch(e){showKey('No se pudo cargar Google Maps. ¿Hay internet?');return}
+ gm=google.maps;$('#keyBox').hidden=true;
+ $('#map').innerHTML='';map=new gm.Map($('#map'),{center:{lat:S.base.ll[0],lng:S.base.ll[1]},zoom:13,mapId:'DEMO_MAP_ID',streetViewControl:false,mapTypeControl:false});
+ mkAuto($('#acAdd'),p=>{S.puntos.push({...p,s:0,q:1});save();renderPts();calc()});
+ mkAuto($('#acBase'),p=>{S.base=p;save();calc()});
+ calc()}
+function showKey(msg){$('#keyBox').hidden=false;$('#keyErr').textContent=msg;$('#keyIn').value=KEY}
+$('#keySave').addEventListener('click',()=>{const v=$('#keyIn').value.trim();if(!v)return;try{localStorage.setItem(KK,v)}catch(e){}location.reload()});
+$('#chgKey').addEventListener('click',()=>{showKey('');$('#keyIn').focus()});
+let lastDraw='';
+function drawMap(seqLL){
+ if(!map)return;const dk=sig()+JSON.stringify(seqLL.map(p=>p.n))+(S.ruta?S.ruta.poly:'');if(dk===lastDraw)return;lastDraw=dk;marks.forEach(m=>m.map=null);marks=[];if(line){line.setMap(null);line=null}
+ const b=new gm.LatLngBounds();
+ const pin=(ll,txt,isBase,title)=>{const p=new gm.marker.PinElement({glyph:txt,background:isBase?'#0a2233':'#0a84c6',borderColor:isBase?'#000':'#035e96',glyphColor:'#fff'});
+  marks.push(new gm.marker.AdvancedMarkerElement({map,position:{lat:ll[0],lng:ll[1]},content:p.element,title}));b.extend({lat:ll[0],lng:ll[1]})};
+ pin(S.base.ll,'A',true,S.base.n);
+ seqLL.forEach((p,k)=>pin(p.ll,String(k+1),false,p.n));
+ const R=S.ruta;
+ if(R&&R.sig===sig()&&R.poly)line=new gm.Polyline({map,path:gm.geometry.encoding.decodePath(R.poly),strokeColor:'#0a84c6',strokeWeight:5,strokeOpacity:.85});
+ if(seqLL.length)map.fitBounds(b,60);else{map.setCenter({lat:S.base.ll[0],lng:S.base.ll[1]});map.setZoom(13)}}
+
+/* ---------- cuentas ---------- */
+function calc(){
+ const c=S.cfg,num=k=>+c[k]||0,n=S.puntos.length;
+ const R=S.ruta,ok=R&&R.sig===sig()&&R.order.length===n;
+ let order,legs,km,min,ahorro=0;
+ if(ok){order=R.order;legs=R.legs;km=R.km;min=R.min;ahorro=R.ahorro}
+ else{const L=[S.base.ll,...S.puntos.map(p=>p.ll)],D=L.map(a=>L.map(b=>hav(a,b)*1.3)),t=tour(D,n,S.volver);order=t.o.map(j=>j-1);km=t.d;legs=[];let pv=0;order.forEach(i=>{legs.push(D[pv][i+1]);pv=i+1});if(S.volver&&n)legs.push(D[pv][0]);min=km/25*60}
+ $('#stale').innerHTML=n&&!ok?'<div class="stale">Km <b>estimados</b>. Tocá <b>Calcular mejor ruta</b> para que Google Maps dé los km reales y el orden definitivo.</div>':'';
+ const cKm=(num('consumo')>0?num('nafta')/num('consumo'):0)+num('desgaste');
+ const viaje=km*cKm,fijoDia=(num('fijos')+num('mant'))/Math.max(1,num('dias'));
+ const lavTot=S.puntos.reduce((a,p)=>a+Math.max(1,+p.q||1),0),fijo=lavTot?fijoDia/lavTot:0,rd=Math.max(1,num('redondeo'));
+ let tot=0,gan=0,smin=0;const parts=[0,0,0,0];
+ const rows=order.map((i,k)=>{const p=S.puntos[i],sv=S.servicios[p.s]||S.servicios[0]||{n:'?',p:0,g:0,m:0},q=Math.max(1,+p.q||1);
+  const prod=(+sv.p||0)*q,fj=fijo*q,tr=n?viaje/n:0,costo=prod+fj+tr,precio=Math.ceil((costo+(+sv.g||0)*q)/rd)*rd;
+  tot+=precio;gan+=precio-costo;smin+=(+sv.m||0)*q;[prod,fj,tr,precio-costo].forEach((v,j)=>parts[j]+=v);
+  return{p,sv,q,precio,leg:legs[k]||0,prod,fj,tr,gan:precio-costo}});
+ $('#kTot').textContent=money(tot);$('#kGan').textContent=money(gan);$('#kKm').textContent=kmF(km);$('#kKmL').textContent=ok?'recorrido (Google Maps)':'recorrido estimado';
+ const hs=(min+smin)/60;$('#kHs').textContent=Math.floor(hs)+' h '+String(Math.round((hs%1)*60)).padStart(2,'0');
+ $('#cKm').textContent=money(cKm);$('#cFijo').textContent=money(fijoDia);
+ $('#explica').innerHTML=n?`Hoy: <b>${kmF(km)}</b>${ok?' (Google Maps)':' (estimados)'} × ${money(cKm)} por km = <b>${money(viaje)}</b> de nafta y desgaste, repartido entre ${n} parada${n>1?'s':''}. Gastos fijos del día <b>${money(fijoDia)}</b>, repartidos entre ${lavTot} lavado${lavTot>1?'s':''}.`:'';
+ const back=S.volver&&n?legs[n]||0:0;
+ $('#list').innerHTML=`<div class="stop"><div class="num base">A</div><div><b>${esc(S.base.n)}</b><small>${esc(S.base.addr)}</small></div><div></div></div>`+
+  rows.map((r,k)=>`<div class="stop"><div class="num">${k+1}</div><div><b>${esc(r.p.n)}</b><small>${esc(r.sv.n)}${r.q>1?' × '+r.q:''} · ${kmF(r.leg)} desde la anterior</small><details><summary>Ver la cuenta</summary><div class="cta"><span>Productos</span><span>${money(r.prod)}</span><span>Parte de gastos fijos</span><span>${money(r.fj)}</span><span>Parte de la nafta</span><span>${money(r.tr)}</span><span>Tu ganancia</span><span>${money(r.gan)}</span><b>Cobrar</b><b>${money(r.precio)}</b></div></details></div><div class="price">${money(r.precio)}</div></div>`).join('')+
+  (back?`<div class="stop"><div class="num base">A</div><div><b>Regreso</b><small>${kmF(back)}</small></div><div></div></div>`:'')+
+  (n?'':'<p class="note">Agregá clientes en Paradas, abajo.</p>');
+ $('#ahorro').innerHTML=ok&&n>1&&ahorro>0.05?`Este orden ahorra <b>${kmF(ahorro)}</b> frente al orden en que cargaste las paradas.`:'';
+ const seqLL=order.map(i=>S.puntos[i]);
+ const pts=[S.base.ll,...seqLL.map(p=>p.ll)];if(S.volver&&n)pts.push(S.base.ll);
+ $('#gmaps').href='https://www.google.com/maps/dir/'+pts.map(p=>p[0]+','+p[1]).join('/');
+ $('#baseTxt').textContent=S.base.addr||S.base.n;
+ const names=['Productos','Gastos fijos','Nafta y desgaste','Tu ganancia'],cols=['--c1','--c3','--c4','--acc'];
+ const avg=parts.map(v=>lavTot?v/lavTot:0),mx=Math.max(...avg,1);
+ $('#bTit').textContent=lavTot?'Promedio por lavado hoy: '+money(tot/lavTot):'Sin paradas cargadas.';
+ $('#bars').innerHTML=avg.map((v,k)=>`<div class="b"><span>${names[k]}</span><i style="width:${(v/mx*100).toFixed(1)}%;background:var(${cols[k]})"></i><span class="v">${money(v)}</span></div>`).join('');
+ drawMap(seqLL)}
+
+/* ---------- formularios ---------- */
+function renderPts(){
+ const opts=s=>S.servicios.map((v,i)=>`<option value="${i}"${i==s?' selected':''}>${esc(v.n)}</option>`).join('');
+ $('#pts').innerHTML=S.puntos.map((p,i)=>`<div class="pt" data-i="${i}"><div class="f-n"><label for="pn${i}">Cliente</label><input id="pn${i}" data-f="n" value="${esc(p.n)}"></div><div><label for="ps${i}">Servicio</label><select id="ps${i}" data-f="s">${opts(p.s)}</select></div><div><label for="pq${i}">Cant.</label><input id="pq${i}" data-f="q" type="number" min="1" inputmode="numeric" value="${esc(p.q||1)}"></div><button aria-label="Quitar parada" data-del="${i}">✕</button><small>${esc(p.addr)}</small></div>`).join('')}
+function renderSvs(){
+ $('#svs').innerHTML=S.servicios.map((v,i)=>`<div class="sv" data-i="${i}"><div><label for="sn${i}">Servicio</label><input id="sn${i}" data-f="n" value="${esc(v.n)}"></div><div><label for="sp${i}">Gasto en productos</label><div class="unit"><input id="sp${i}" data-f="p" type="number" inputmode="decimal" value="${esc(v.p)}"><em>$</em></div></div><div><label for="sg${i}">Querés ganar</label><div class="unit"><input id="sg${i}" data-f="g" type="number" inputmode="decimal" value="${esc(v.g||0)}"><em>$</em></div></div><div><label for="sm${i}">Tiempo</label><div class="unit"><input id="sm${i}" data-f="m" type="number" inputmode="numeric" value="${esc(v.m)}"><em>min</em></div></div><button aria-label="Quitar servicio" data-del="${i}"${S.servicios.length<2?' disabled':''}>✕</button></div>`).join('')}
+function renderCfg(){
+ $('#cfg').innerHTML=GROUPS.map(g=>`<div class="grp"><h3>${g.t}</h3>${g.h?`<p class="note">${g.h}</p>`:''}<div class="gf">${g.f.map(([k,l,u])=>`<div><label for="c_${k}">${l}</label><div class="unit"><input id="c_${k}" data-k="${k}" type="number" step="any" inputmode="decimal" value="${esc(S.cfg[k])}"><em>${u}</em></div></div>`).join('')}</div></div>`).join('')}
+function renderAll(){$('#volver').checked=!!S.volver;renderPts();renderSvs();renderCfg();calc()}
+$('#volver').addEventListener('change',e=>{S.volver=e.target.checked;save();calc()});
+$('#cfg').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;S.cfg[k]=e.target.value===''?'':+e.target.value;save();calc()});
+function bindList(el,arr,re){
+ el.addEventListener('input',e=>{const r=e.target.closest('[data-i]'),f=e.target.dataset.f;if(!r||!f||f==='s')return;S[arr][+r.dataset.i][f]=f==='n'?e.target.value:+e.target.value;save();if(arr==='servicios'&&f==='n')renderPts();calc()});
+ el.addEventListener('change',e=>{if(e.target.tagName==='SELECT'){S[arr][+e.target.closest('[data-i]').dataset.i].s=+e.target.value;save();calc()}});
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;S[arr].splice(i,1);if(arr==='servicios')S.puntos.forEach(p=>{if(p.s==i)p.s=0;else if(p.s>i)p.s--});save();re();renderPts();calc()})}
+bindList($('#pts'),'puntos',()=>{});bindList($('#svs'),'servicios',renderSvs);
+$('#addSv').addEventListener('click',()=>{S.servicios.push({n:'Nuevo servicio',p:0,g:0,m:60});save();renderSvs();renderPts();calc()});
+$('#calc').addEventListener('click',()=>{if(!gm){showKey('Primero conectá Google Maps.');return}calcRuta()});
+function twoStep(btn,txt,fn){const o=btn.textContent;let armed=false,tm;btn.addEventListener('click',()=>{if(!armed){armed=true;btn.textContent=txt;tm=setTimeout(()=>{armed=false;btn.textContent=o},3000);return}clearTimeout(tm);armed=false;btn.textContent=o;fn()})}
+twoStep($('#clear'),'¿Seguro? Tocá de nuevo',()=>{S.puntos=[];S.ruta=null;save();renderPts();calc()});
+twoStep($('#reset'),'¿Seguro? Tocá de nuevo',()=>{S.cfg=clone(DEF.cfg);S.servicios=clone(DEF.servicios);S.puntos.forEach(p=>{if(p.s>=S.servicios.length)p.s=0});save();renderAll()});
+$('#exp').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='lavadero-datos.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
+$('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{S=load(JSON.parse(await f.text()));save();renderAll()}catch(er){$('#calcMsg').textContent='Ese archivo no es una copia válida.'}e.target.value=''});
+renderAll();startGoogle();
+}
+</script>
+</body>
+</html>
