@@ -17,13 +17,13 @@ Usa Google Maps (Places + Routes) para buscar direcciones y obtener km reales.
 
 1. Crear un repositorio en GitHub (por ejemplo `lavadero-app`) y subir `index.html`.
 2. En el repo: **Settings → Pages → Branch: main / root → Save**.
-3. La app queda en `https://TU-USUARIO.github.io/lavadero-app/`. Abrirla desde el celular y "Agregar a pantalla de inicio".
+3. La app queda en `https://samuelnar.github.io/lavadero-app/`. Abrirla desde el celular y "Agregar a pantalla de inicio".
 
 ## 3. Proteger la clave (importante una vez publicada)
 
 En Google Cloud → Credenciales → tu clave → **Restricciones de aplicación: Sitios web (referentes HTTP)** y agregar:
 
-- `https://TU-USUARIO.github.io/*`
+- `https://samuelnar.github.io/*`
 
 Y en **Restricciones de API** dejar sólo las 3 APIs de arriba. Así nadie más puede usar tu clave.
 Conviene también poner un **presupuesto con alerta** en Facturación.
