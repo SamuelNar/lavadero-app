@@ -1,44 +1,69 @@
 # Lavadero en ruta
 
-App web para calcular el mejor recorrido entre clientes y cuánto cobrar en cada parada.
-Usa Google Maps (Places + Routes) para buscar direcciones y obtener km reales.
+App web para un lavadero a domicilio: cargás los clientes del día, calcula el mejor recorrido
+con km reales (Google Maps) y el precio de cada lavado según tus costos.
 
-## 1. Clave de Google Maps
+**App:** https://samuelnar.github.io/lavadero-app/
 
-1. Entrar a https://console.cloud.google.com y crear un proyecto (pide tarjeta; hay crédito gratis mensual).
-2. En **APIs y servicios → Biblioteca** activar:
-   - Maps JavaScript API
-   - Places API (New)
-   - Routes API
-3. En **Credenciales → Crear credenciales → Clave de API**, copiar la clave.
-4. Abrir la app, pegar la clave y tocar **Conectar**. Queda guardada en ese navegador (no va en el código).
+## Stack
 
-## 2. Publicar con GitHub Pages
+- React 19 + Vite + TypeScript + Tailwind 4
+- TanStack Query, React Router (HashRouter, para GitHub Pages)
+- Supabase: Postgres, login con mail y contraseña, RLS
+- Google Maps: Maps JavaScript API, Places API (New), Routes API
+- Deploy: GitHub Actions → GitHub Pages en cada push a `main`
 
-1. Crear un repositorio en GitHub (por ejemplo `lavadero-app`) y subir `index.html`.
-2. En el repo: **Settings → Pages → Branch: main / root → Save**.
-3. La app queda en `https://samuelnar.github.io/lavadero-app/`. Abrirla desde el celular y "Agregar a pantalla de inicio".
+## Desarrollo local
 
-## 3. Proteger la clave (importante una vez publicada)
+```bash
+npm install
+cp .env.example .env.local   # completar VITE_GOOGLE_MAPS_KEY si la tenés
+npm run dev
+```
 
-En Google Cloud → Credenciales → tu clave → **Restricciones de aplicación: Sitios web (referentes HTTP)** y agregar:
+## Base de datos
 
-- `https://samuelnar.github.io/*`
+El esquema está en `supabase/migrations/`. Para aplicar una migración nueva: Supabase → SQL Editor → pegar → Run
+(o `supabase db push` con la CLI).
 
-Y en **Restricciones de API** dejar sólo las 3 APIs de arriba. Así nadie más puede usar tu clave.
-Conviene también poner un **presupuesto con alerta** en Facturación.
+| Tabla | Qué guarda |
+|---|---|
+| `lavaderos` | el negocio y su código de invitación |
+| `miembros` | quién pertenece a cada lavadero (`dueño` / `miembro`) |
+| `configuracion` | costos y punto de salida |
+| `servicios` | tipo de lavado: gasto en productos, ganancia deseada, minutos |
+| `clientes` | nombre, celular, dirección, ubicación, notas |
+| `jornadas` | cada día: km, recorrido, totales; `planificada` → `cerrada` |
+| `lavados` | cada parada: orden, desglose del precio, estado, pago |
 
-## Datos (Supabase)
+Todas las tablas tienen RLS: sólo los miembros de un lavadero ven y editan sus datos.
+Alta: `crear_lavadero(nombre)` / `unirse_lavadero(codigo)`.
 
-Los datos se guardan en Supabase, una fila por usuario, protegida con RLS.
+### Cómo se calcula el precio
 
-Configuración, una sola vez:
+```
+precio = productos + ganancia del servicio
+       + (fijos + mantenimiento) / días de trabajo / lavados del día
+       + km del recorrido × costo por km / paradas
+costo por km = nafta / rinde + desgaste
+```
+Se redondea para arriba. Al cerrar el día, el desglose queda guardado en `lavados`.
 
-1. Supabase → **SQL Editor** → pegar `supabase.sql` → **Run**.
-2. Supabase → **Authentication → URL Configuration**:
-   - Site URL: `https://samuelnar.github.io/lavadero-app/`
-   - Redirect URLs: `https://samuelnar.github.io/lavadero-app/**`
-3. En la app: **Entrar para guardar en la nube → Crear cuenta**, confirmar el mail y entrar.
+## Configuración pendiente
 
-Sin cuenta, la app sigue andando y guarda en el navegador. La clave de Google se guarda
-con tu cuenta, así que en el celular alcanza con entrar.
+### Supabase → Authentication → URL Configuration
+- Site URL: `https://samuelnar.github.io/lavadero-app/`
+- Redirect URLs: `https://samuelnar.github.io/lavadero-app/**`
+
+### Clave de Google Maps
+1. https://console.cloud.google.com → proyecto → activar **Maps JavaScript API**, **Places API (New)** y **Routes API**.
+2. Credenciales → Crear clave de API.
+3. Restringirla: *Sitios web* → `https://samuelnar.github.io/*` y `http://localhost:5173/*`; *APIs* → sólo esas 3.
+4. GitHub → repo → Settings → Secrets and variables → Actions → **New repository secret** `GOOGLE_MAPS_KEY`.
+5. Volver a correr el deploy (Actions → Deploy → Run workflow) o hacer un push.
+
+Sin clave la app funciona igual con km estimados (línea recta × 1,3) y carga de ubicaciones por coordenadas.
+
+## Prototipo
+
+La primera versión en un solo HTML quedó en `public/prototipo/`.
