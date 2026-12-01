@@ -2,7 +2,9 @@ import { ORS_KEY } from './supabase'
 import { mejorOrden } from './calc'
 import type { LatLng, Lugar } from './types'
 
-const API = 'https://api.openrouteservice.org'
+// api.openrouteservice.org se dio de baja en nov-2026; ahora todo vive en api.heigit.org
+const ORS = 'https://api.heigit.org/openrouteservice'
+const PELIAS = 'https://api.heigit.org/pelias/v1'
 const ll2 = (p: LatLng) => [p[1], p[0]] // ORS usa [lng, lat]
 
 async function pedir(url: string, init?: RequestInit) {
@@ -17,7 +19,7 @@ async function pedir(url: string, init?: RequestInit) {
   return j
 }
 const post = (path: string, body: unknown) =>
-  pedir(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: ORS_KEY }, body: JSON.stringify(body) })
+  pedir(ORS + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: ORS_KEY }, body: JSON.stringify(body) })
 
 interface Feature { geometry: { coordinates: [number, number] }; properties: { label?: string; name?: string } }
 const aLugar = (f: Feature): Lugar => ({
@@ -31,7 +33,7 @@ const aLugar = (f: Feature): Lugar => ({
 export async function autocompletar(texto: string, cerca?: { lat: number; lng: number }, signal?: AbortSignal): Promise<Lugar[]> {
   const q = new URLSearchParams({ api_key: ORS_KEY, text: texto, 'boundary.country': 'AR', size: '6' })
   if (cerca) { q.set('focus.point.lat', String(cerca.lat)); q.set('focus.point.lon', String(cerca.lng)) }
-  const j = await pedir(`${API}/geocode/autocomplete?${q}`, { signal })
+  const j = await pedir(`${PELIAS}/autocomplete?${q}`, { signal })
   return (j?.features || []).map(aLugar)
 }
 
@@ -40,7 +42,7 @@ export async function direccionDe(lat: number, lng: number): Promise<string> {
   if (!ORS_KEY) return `${lat.toFixed(5)}, ${lng.toFixed(5)}`
   try {
     const q = new URLSearchParams({ api_key: ORS_KEY, 'point.lat': String(lat), 'point.lon': String(lng), size: '1' })
-    const j = await pedir(`${API}/geocode/reverse?${q}`)
+    const j = await pedir(`${PELIAS}/reverse?${q}`)
     return j?.features?.[0]?.properties?.label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`
   } catch {
     return `${lat.toFixed(5)}, ${lng.toFixed(5)}`
@@ -67,12 +69,15 @@ export async function calcularRuta(base: LatLng, paradas: LatLng[], volver: bool
   const t = mejorOrden(D, n, volver)
   const seq = t.orden.map((j) => paradas[j - 1])
   const coords = [base, ...seq, ...(volver ? [base] : [])].map(ll2)
+  // km de cada tramo según la matriz (distancias por calle)
+  const idx = [0, ...t.orden, ...(volver ? [0] : [])]
+  const tramos = idx.slice(1).map((j, k) => D[idx[k]][j])
   const r = await post('/v2/directions/driving-car', { coordinates: coords, units: 'km', instructions: false })
   const ro = r?.routes?.[0]
   if (!ro) throw new Error('No se encontró un camino entre esos puntos')
   return {
     orden: t.orden.map((j) => j - 1),
-    tramos: (ro.segments || []).map((s: { distance?: number }) => s.distance || 0),
+    tramos,
     km: ro.summary?.distance || 0,
     minutos: (ro.summary?.duration || 0) / 60,
     polyline: ro.geometry || '',
